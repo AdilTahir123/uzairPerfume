@@ -1,103 +1,238 @@
-import Image from "next/image";
+import Intro from "@/components/Intro";
+import HeroVideo from "@/components/HeroVideo";
+import Link from "next/link";
+import nextDynamic from "next/dynamic";
+import { whatsappLink } from "@/lib/site";
+import { getT } from "@/lib/lang";
+import AddToCartButton from "@/components/AddToCartButton";
+import WishlistButton from "@/components/WishlistButton";
+import ProductCard from "@/components/ProductCard";
+// Below-the-fold interactive pieces load in their own chunks, so the first screen stays light.
+const BottleView = nextDynamic(() => import("@/components/BottleView"));
+const ScentStory = nextDynamic(() => import("@/components/ScentStory"));
+const ScentPicker = nextDynamic(() => import("@/components/ScentPicker"));
+import Ornament from "@/components/Ornament";
+import { formatPrice } from "@/lib/format";
+import { getActiveProducts, getFeaturedProduct, getLatestReviews, splitAngles, splitMoods } from "@/lib/queries";
 
-export default function Home() {
+// Always read fresh products, so changes in the dashboard show up at once.
+export const dynamic = "force-dynamic";
+
+const wrap = "mx-auto max-w-[1200px] px-5 md:px-10";
+const eyebrow =
+  "font-brand text-[10px] uppercase tracking-[0.22em] text-accent md:text-[11px]";
+const h2 =
+  "font-display text-[38px] font-medium leading-[1.05] md:text-[clamp(36px,4.4vw,56px)]";
+const goldBtn =
+  "bg-gold flex min-h-[52px] items-center justify-center rounded-sm px-8 text-sm font-semibold uppercase tracking-[0.08em] text-onacc";
+
+export default async function Home() {
+  const t = await getT();
+  const products = await getActiveProducts();
+  const latestReviews = await getLatestReviews(3);
+  const featured = await getFeaturedProduct(products);
+  const storyNotes = featured
+    ? ([[t("top"), featured.topNotes], [t("heart"), featured.heartNotes], [t("base"), featured.baseNotes]] as [string, string][]).filter(([, v]) => v.trim()).map(([label, text]) => ({ label, text }))
+    : [];
+  const pickerMoods = Array.from(new Set(products.flatMap((p) => splitMoods(p.moods))));
+
   return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
-
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+    <>
+      <Intro />
+      {/* Hero */}
+      <section id="top" className="hero grain relative isolate overflow-hidden bg-[#0b0907]">
+        <HeroVideo />
+        <div aria-hidden="true" className="absolute inset-0" style={{ background: "var(--hero-shade)" }} />
+        <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-32" style={{ background: "linear-gradient(180deg, transparent, var(--bg))" }} />
+        <div className={`${wrap} relative flex min-h-[calc(100svh-84px)] flex-wrap items-center gap-10 pb-20 pt-8 md:pb-24`}>
+          <div className="flex min-w-0 flex-[1_1_420px] flex-col gap-5 md:gap-6">
+            <div className="rise font-brand text-[11px] uppercase tracking-[0.22em] text-[color:var(--h-eyebrow)]" style={{ ["--i" as string]: 0 }}>Haad Fragrances · 50ml</div>
+            <h1 className="rise font-display text-[48px] font-medium leading-[1.03] text-[color:var(--h-ink)] [text-wrap:balance] md:text-[clamp(48px,6.4vw,90px)] md:leading-[1.02]" style={{ ["--i" as string]: 1 }}>
+              <span className="shimmer">{t("A scent people remember after you leave.")}</span>
+            </h1>
+            <p className="rise max-w-[460px] text-base text-[color:var(--h-sub)] md:text-lg" style={{ ["--i" as string]: 2 }}>
+              {t("Rich, long-lasting fragrance at a fair price. Delivered free to your door, and you can pay when it arrives.")}
+            </p>
+            <div className="rise flex flex-wrap gap-3 pt-2" style={{ ["--i" as string]: 3 }}>
+              <Link href="/shop" className={`${goldBtn} max-md:w-full`}>{t("Shop perfumes")}</Link>
+              <Link href="/#story" className="inline-flex items-center justify-center rounded border border-[color:var(--h-edge)] px-6 py-3 text-sm uppercase tracking-[0.08em] text-[color:var(--h-ink)] hover:border-[#F2C27A] hover:text-[#F2C27A] max-md:hidden">{t("Our story")}</Link>
+            </div>
+          </div>
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
+      </section>
+
+      <div className="h-0.5" style={{ background: "linear-gradient(90deg, transparent, #B8692F 20%, #F2C27A 50%, #B8692F 80%, transparent)" }} />
+
+      {/* Featured bottle */}
+      {featured && (
+      <section id="feature" className={`${wrap} flex flex-wrap items-center gap-8 pb-6 pt-14 md:gap-12 md:pt-20`}>
+        <BottleView image={featured.image} alt={featured.imageAlt} angles={splitAngles(featured.angles)} />
+        <div className="flex min-w-0 flex-[1_1_380px] flex-col gap-5">
+          <div className={eyebrow}>{t("Featured")}</div>
+          <h2 className={h2}>
+            <Link href={`/product/${featured.slug}`} className="hover:text-accent">{featured.name}</Link>
+          </h2>
+          <p className="max-w-[440px] text-base text-muted md:text-lg">{featured.description}</p>
+          <div className="grid grid-cols-3 gap-3 py-2">
+            {[
+              ["top", featured.topNotes],
+              ["heart", featured.heartNotes],
+              ["base", featured.baseNotes],
+            ].map(([k, v]) => (
+              <div key={k} className="border-t border-line2 pt-2.5">
+                <div className="text-xs uppercase tracking-[0.18em] text-muted">{t(k)}</div>
+                <div className="text-sm md:text-base">{v}</div>
+              </div>
+            ))}
+          </div>
+          <div className="text-[22px] font-medium md:text-[26px]">
+            {formatPrice(featured.price)}{" "}
+            <span className="text-sm font-normal text-muted md:text-[15px]">· {featured.sizeMl}ml · {t("Free delivery")}</span>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <AddToCartButton product={featured} className={`${goldBtn} cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 max-md:w-full`} />
+            <div className="max-md:hidden"><WishlistButton productId={featured.id} name={featured.name} full /></div>
+          </div>
+        </div>
+      </section>
+      )}
+
+      {/* Scroll story */}
+      {featured && storyNotes.length >= 2 && (
+        <ScentStory image={featured.image} alt={featured.imageAlt} name={featured.name} slug={featured.slug} notes={storyNotes} />
+      )}
+
+      {/* Scent picker */}
+      {products.length >= 2 && (
+        <section data-lazy id="picker" className={`${wrap} flex flex-col gap-6 pt-14 md:pt-20`}>
+          <Ornament />
+          <div className="flex flex-col gap-2.5">
+            <div className={eyebrow}>{t("Find your scent")}</div>
+            <h2 className={h2}>{t("Which perfume is yours?")}</h2>
+          </div>
+          <ScentPicker
+            moods={pickerMoods}
+            products={products.map((p) => ({ slug: p.slug, name: p.name, tag: p.tag, moods: splitMoods(p.moods), image: p.image, imageAlt: p.imageAlt, price: p.price, stock: p.stock }))}
           />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
+        </section>
+      )}
+
+      {/* Trust strip */}
+      <section data-lazy aria-label={t("Why HAAD")} className="mt-12 border-y border-line bg-band md:mt-[72px]">
+        <div className={`${wrap} grid grid-cols-2 gap-4 py-5 md:flex md:flex-wrap md:justify-between md:gap-x-10 md:py-7`}>
+          {[
+            [t("Free delivery"), t("Anywhere in Pakistan")],
+            [t("Cash on delivery"), t("Pay when it arrives")],
+            [t("Bank transfer"), t("Easy and secure")],
+            [t("WhatsApp support"), t("Ask us anything")],
+          ].map(([t, s]) => (
+            <div key={t} className="min-w-0 md:flex-[1_1_200px]">
+              <div className="text-[15px] font-semibold md:text-base">{t}</div>
+              <div className="text-[13px] text-muted md:text-[15px]">{s}</div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Products */}
+      <section data-lazy id="shop" className={`${wrap} flex flex-col gap-6 pb-2 pt-12 md:gap-10 md:pt-[88px]`}>
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="flex flex-col gap-2.5">
+            <div className={eyebrow}>{t("The collection")}</div>
+            <h2 className={h2}>{t("Our perfumes")}</h2>
+          </div>
+          <Link href="/shop" className="flex min-h-11 items-center text-sm uppercase tracking-[0.08em] text-accent max-md:hidden">
+            {t("View all")}
+          </Link>
+        </div>
+        {products.length === 0 && (
+          <p className="glass rounded p-6 text-muted">
+            {t("No perfumes yet. Please check back soon.")}
+          </p>
+        )}
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-6">
+          {products.map((p, i) => (
+            <div key={p.slug} className={i === products.length - 1 && products.length % 2 === 1 ? "col-span-2 md:col-span-1" : ""}>
+              <ProductCard product={p} />
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* For him / for her */}
+      <section data-lazy className={`${wrap} flex flex-wrap gap-3 pb-2 pt-10 md:gap-6 md:pt-[72px]`}>
+        <Link
+          id="him"
+          href="/shop?tag=For+him"
+          className="flex min-h-[150px] min-w-0 flex-[1_1_360px] flex-col justify-end gap-2 rounded border border-line p-5 text-ink md:min-h-[300px] md:p-8"
+          style={{ background: "linear-gradient(135deg, var(--him) 0%, var(--band) 70%)" }}
         >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
+          <div className={`${eyebrow} max-md:hidden`}>{t("Shop")}</div>
+          <div className="font-display text-[34px] font-medium leading-[1.05] md:text-[44px]">{t("For him")}</div>
+          <div className="text-sm text-muted md:text-base">{t("Deep, warm and confident.")}</div>
+        </Link>
+        <Link
+          id="her"
+          href="/shop?tag=For+her"
+          className="flex min-h-[150px] min-w-0 flex-[1_1_360px] flex-col justify-end gap-2 rounded border border-line p-5 text-ink md:min-h-[300px] md:p-8"
+          style={{ background: "linear-gradient(135deg, var(--her) 0%, var(--band) 70%)" }}
         >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
-    </div>
+          <div className={`${eyebrow} max-md:hidden`}>{t("Shop")}</div>
+          <div className="font-display text-[34px] font-medium leading-[1.05] md:text-[44px]">{t("For her")}</div>
+          <div className="text-sm text-muted md:text-base">{t("Soft, rich and lasting.")}</div>
+        </Link>
+      </section>
+
+      {/* Story */}
+      <section data-lazy id="story" className={`${wrap} pb-2 pt-12 md:pt-[88px]`}>
+        <div className="relative flex flex-wrap gap-x-16 gap-y-8 overflow-hidden rounded border border-line bg-band px-5 py-8 md:px-12 md:py-14">
+          <div aria-hidden="true" className="pointer-events-none absolute -top-2 end-2 select-none font-arabic text-[170px] font-bold leading-none md:-top-8 md:end-6 md:text-[300px]" style={{ color: "var(--gold-ghost)" }}>
+            هاد
+          </div>
+          <div className="relative flex min-w-0 flex-[1_1_320px] flex-col gap-2.5">
+            <div className={eyebrow}>{t("Our story")}</div>
+            <h2 className={h2}>{t("Made for everyday luxury.")}</h2>
+          </div>
+          <p className="relative min-w-0 flex-[1_1_360px] text-base text-muted md:text-lg">
+            [Brand story, 2 to 3 lines from the client. Who HAAD is and what makes the perfumes different.]
+          </p>
+        </div>
+      </section>
+
+      {/* Reviews: only approved ones, section hidden until there are some */}
+      {latestReviews.length > 0 && (
+        <section data-lazy aria-label={t("Customer reviews")} className={`${wrap} flex flex-col gap-6 pb-2 pt-10 md:gap-8 md:pt-[72px]`}>
+          <h2 className="font-display text-[32px] font-medium leading-[1.05] md:text-[clamp(32px,3.6vw,44px)]">
+            {t("What customers say")}
+          </h2>
+          <div className="flex flex-wrap gap-6">
+            {latestReviews.map((r, i) => (
+              <figure key={r.id} className={`m-0 flex min-w-0 flex-[1_1_280px] flex-col gap-3 glass rounded p-5 md:p-6 ${i > 0 ? "max-md:hidden" : ""}`}>
+                <div className="tracking-[0.2em] text-accent" role="img" aria-label={t("{n} out of 5 stars", { n: r.rating })}>
+                  {"★".repeat(r.rating)}{"☆".repeat(5 - r.rating)}
+                </div>
+                <blockquote className="m-0 text-ink2">{r.comment}</blockquote>
+                <figcaption className="text-sm text-muted">{r.name}</figcaption>
+              </figure>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* WhatsApp call to action */}
+      <section data-lazy className={`${wrap} pb-12 pt-10 md:pb-[88px] md:pt-[72px]`}>
+        <div className="flex flex-wrap items-center justify-between gap-6 rounded border border-line2 bg-band p-6 md:p-10">
+          <div className="min-w-0 flex-[1_1_320px]">
+            <div className="font-display text-[28px] font-medium leading-[1.1] md:text-[34px]">
+              {t("Not sure which scent to pick?")}
+            </div>
+            <div className="pt-1.5 text-[15px] text-muted md:text-base">
+              {t("Message us on WhatsApp and we will help you choose.")}
+            </div>
+          </div>
+          {whatsappLink() && <a href={whatsappLink("Hello HAAD Fragrances, I need help choosing a perfume.")} className={`${goldBtn} max-md:w-full md:min-h-12`}>{t("Chat on WhatsApp")}</a>}
+        </div>
+      </section>
+    </>
   );
 }
